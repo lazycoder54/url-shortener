@@ -1,28 +1,41 @@
-import { getShortUrl } from "../dao/short_url.js"
-import { createShortUrlWithoutUser, createShortUrlWithUser } from "../services/short_url.service.js"
-import wrapAsync from "../utils/tryCatchWrapper.js"
 
-export const createShortUrl = wrapAsync(async (req,res)=>{
-    const data = req.body
-    let shortUrl
-    if(req.user){
-        shortUrl = await createShortUrlWithUser(data.url,req.user._id,data.slug)
-    }else{  
-        shortUrl = await createShortUrlWithoutUser(data.url)
-    }
-    res.status(200).json({shortUrl : process.env.APP_URL + shortUrl})
-})
+import { getShortUrl } from "../dao/short_url.js";
+import {
+  createShortUrlWithoutUser,
+  createShortUrlWithUser
+} from "../services/short_url.service.js";
+import wrapAsync from "../utils/tryCatchWrapper.js";
 
+export const createShortUrl = wrapAsync(async (req, res) => {
+  const { url, slug } = req.body;
 
-export const redirectFromShortUrl = wrapAsync(async (req,res)=>{
-    const {id} = req.params
-    const url = await getShortUrl(id)
-    if(!url) throw new Error("Short URL not found")
-    res.redirect(url.full_url)
-})
+  let shortUrl;
 
-export const createCustomShortUrl = wrapAsync(async (req,res)=>{
-    const {url,slug} = req.body
-    const shortUrl = await createShortUrlWithoutUser(url,customUrl)
-    res.status(200).json({shortUrl : process.env.APP_URL + shortUrl})
-})
+  if (req.user) {
+    shortUrl = await createShortUrlWithUser(
+      url,
+      req.user._id,
+      slug
+    );
+  } else {
+    shortUrl = await createShortUrlWithoutUser(url);
+  }
+
+  const baseUrl = process.env.SHORT_URL_BASE.replace(/\/+$/, "");
+
+  res.status(200).json({
+    shortUrl: `${baseUrl}/${shortUrl.replace(/^\/+/, "")}`
+  });
+});
+
+export const redirectFromShortUrl = wrapAsync(async (req, res) => {
+  const { id } = req.params;
+
+  const url = await getShortUrl(id);
+
+  if (!url) {
+    return res.status(404).send("Short URL not found");
+  }
+
+  res.redirect(url.full_url);
+});
